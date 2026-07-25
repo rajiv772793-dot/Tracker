@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastTrack Courier - Shipment Tracking</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --primary-color: #1e40af;
+            --accent-green: #10b981;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding: 20px; }
+        .container { max-width: 650px; margin: 20px auto; background: var(--card-bg); border-radius: 16px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; margin-bottom: 20px; }
+        .logo h2 { color: var(--primary-color); font-size: 1.2rem; }
+        .logo p { font-size: 0.75rem; color: var(--text-muted); }
+        .support { font-size: 0.85rem; color: var(--text-main); font-weight: 600; text-align: right; }
+
+        .search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.95rem; outline: none; }
+        button { padding: 12px 20px; background: var(--primary-color); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+        #tracker-result { display: none; }
+        
+        /* Timeline Steps */
+        .timeline { display: flex; justify-content: space-between; margin: 25px 0; position: relative; }
+        .step { text-align: center; position: relative; z-index: 2; flex: 1; }
+        .step-icon { width: 32px; height: 32px; border-radius: 50%; background: var(--border-color); display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-size: 0.8rem; color: #fff; font-weight: bold; }
+        .step.completed .step-icon { background: var(--accent-green); }
+        .step.active .step-icon { background: var(--primary-color); box-shadow: 0 0 0 4px rgba(30,64,175,0.2); }
+        .step-text { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
+        .step.active .step-text { color: var(--primary-color); }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .info-card { background: #f9fafb; border: 1px solid var(--border-color); border-radius: 10px; padding: 15px; }
+        .info-card label { display: block; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 5px; }
+        .info-card span { font-size: 0.95rem; font-weight: 600; color: var(--text-main); }
+        
+        .progress-container { background: #f9fafb; border: 1px solid var(--border-color); border-radius: 10px; padding: 15px; margin-bottom: 20px; }
+        .progress-bar-bg { background: var(--border-color); height: 8px; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+        .progress-bar-fill { background: var(--primary-color); height: 100%; width: 80%; }
+
+        .error { color: #dc2626; font-size: 0.9rem; text-align: center; display: none; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="logo">
+            <h2>FASTTRACK COURIER</h2>
+            <p>Safe. Secure. On Time.</p>
+        </div>
+        <div class="support">
+            24/7 Support<br><span style="color: var(--primary-color);">1800-123-4567</span>
+        </div>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="trackId" placeholder="Enter Tracking ID (e.g., COIN5677)" value="COIN5677">
+        <button onclick="checkStatus()">Track</button>
+    </div>
+
+    <div id="errorMsg" class="error">Tracking ID not found. Please check your ID.</div>
+
+    <div id="tracker-result">
+        <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 5px; color: var(--text-muted);">Tracking ID: <span id="dispId" style="color: var(--primary-color);"></span></div>
+
+        <!-- Timeline -->
+        <div class="timeline">
+            <div class="step completed">
+                <div class="step-icon">✓</div>
+                <div class="step-text">Payment</div>
+            </div>
+            <div class="step completed">
+                <div class="step-icon">✓</div>
+                <div class="step-text">Order</div>
+            </div>
+            <div class="step completed">
+                <div class="step-icon">✓</div>
+                <div class="step-text">Dispatched</div>
+            </div>
+            <div class="step active">
+                <div class="step-icon">🚚</div>
+                <div class="step-text">In Transit</div>
+            </div>
+            <div class="step">
+                <div class="step-icon">📍</div>
+                <div class="step-text">Delivery</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="info-card">
+                <label>Current Location</label>
+                <span id="dispLocation">Mumbai Airport Hub, MH</span>
+            </div>
+            <div class="info-card">
+                <label>Shipment Status</label>
+                <span id="dispStatus" style="color: var(--primary-color);">In Transit</span>
+            </div>
+            <div class="info-card">
+                <label>Item Name</label>
+                <span id="dispItem">1947 Copper Coin</span>
+            </div>
+            <div class="info-card">
+                <label>Last Updated</label>
+                <span id="dispTime">26 Jul 2026, 08:30 PM</span>
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600;">
+                <span>Delivery Progress</span>
+                <span>80% Completed</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const data = {
+        "COIN5677": {
+            item: "1947 Copper Coin",
+            location: "Mumbai Airport Hub, MH",
+            status: "In Transit",
+            time: "26 Jul 2026, 08:30 PM"
+        }
+    };
+
+    function checkStatus() {
+        const id = document.getElementById('trackId').value.trim().toUpperCase();
+        const resDiv = document.getElementById('tracker-result');
+        const errDiv = document.getElementById('errorMsg');
+
+        if(data[id]) {
+            document.getElementById('dispId').innerText = id;
+            document.getElementById('dispItem').innerText = data[id].item;
+            document.getElementById('dispLocation').innerText = data[id].location;
+            document.getElementById('dispStatus').innerText = data[id].status;
+            document.getElementById('dispTime').innerText = data[id].time;
+            
+            resDiv.style.display = 'block';
+            errDiv.style.display = 'none';
+        } else {
+            resDiv.style.display = 'none';
+            errDiv.style.display = 'block';
+        }
+    }
+    // Auto load on start
+    window.onload = checkStatus;
+</script>
+
+</body>
+</html>
